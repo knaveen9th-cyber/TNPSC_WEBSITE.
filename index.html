@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIVEKANANDAR TNPSC CENTRE</title>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+ 
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Noto Sans Tamil', 'Inter', sans-serif; }
+    .option { transition: all 0.3s ease; }
+    .option:hover { transform: translateX(12px); background-color: rgb(129 140 248 / 0.2); }
+    .option.selected { background-color: rgb(99 102 241 / 0.3); border-color: #6366f1; }
+    
+    .countdown-digit {
+      background: linear-gradient(145deg, #1e1b4b, #312e81);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-950 via-purple-950 to-violet-950 text-white min-h-screen">
+  <div class="max-w-6xl mx-auto p-6">
+    <!-- LOGIN -->
+    <div id="login-block">
+      <div class="max-w-md mx-auto bg-white/10 backdrop-blur-xl p-10 rounded-3xl border border-white/20 mt-20">
+        <h2 class="text-3xl font-semibold text-center mb-8">உள்நுழைக</h2>
+        <div class="space-y-6">
+          <input type="text" id="username" placeholder="பயனர் பெயர்" class="w-full px-6 py-5 bg-white/10 border border-white/30 rounded-2xl focus:outline-none focus:border-indigo-400 text-lg">
+          <div class="relative">
+            <input type="password" id="password" placeholder="கடவுச்சொல்" class="w-full px-6 py-5 bg-white/10 border border-white/30 rounded-2xl focus:outline-none focus:border-indigo-400 text-lg">
+            <button onclick="togglePassword()" class="absolute right-6 top-1/2 -translate-y-1/2 text-2xl">👁️</button>
+          </div>
+          <button onclick="handleLogin()" class="w-full py-5 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl font-semibold text-xl">உள்நுழை</button>
+        </div>
+        <p id="login-error" class="text-red-400 text-center mt-6 font-medium hidden">❌ தவறான விபரங்கள்!</p>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN BLOCK -->
+    <div id="countdown-block" class="hidden">
+      <div class="min-h-[80vh] flex items-center justify-center">
+        <div class="text-center">
+          <div class="mb-8">
+            <i class="fas fa-clock text-6xl text-amber-400 mb-4"></i>
+            <h2 class="text-4xl font-bold mb-2">அடுத்த தேர்வு</h2>
+            <p class="text-xl text-indigo-300">இந்த வார ஞாயிறு காலை 10:00 மணிக்கு</p>
+          </div>
+          
+          <div class="flex justify-center gap-6 text-center" id="countdown-timer">
+            <div class="countdown-digit w-28 h-28 rounded-3xl flex flex-col items-center justify-center border border-white/30">
+              <div id="days" class="text-5xl font-bold text-white">00</div>
+              <div class="text-sm text-indigo-200 tracking-widest">நாட்கள்</div>
+            </div>
+            <div class="countdown-digit w-28 h-28 rounded-3xl flex flex-col items-center justify-center border border-white/30">
+              <div id="hours" class="text-5xl font-bold text-white">00</div>
+              <div class="text-sm text-indigo-200 tracking-widest">மணி</div>
+            </div>
+            <div class="countdown-digit w-28 h-28 rounded-3xl flex flex-col items-center justify-center border border-white/30">
+              <div id="minutes" class="text-5xl font-bold text-white">00</div>
+              <div class="text-sm text-indigo-200 tracking-widest">நிமிடங்கள்</div>
+            </div>
+            <div class="countdown-digit w-28 h-28 rounded-3xl flex flex-col items-center justify-center border border-white/30">
+              <div id="seconds" class="text-5xl font-bold text-white">00</div>
+              <div class="text-sm text-indigo-200 tracking-widest">வினாடிகள்</div>
+            </div>
+          </div>
+
+          <div class="mt-12 text-lg text-white/70 max-w-md mx-auto">
+            தயாராகுங்கள்! வாரத்தின் சிறந்த TNPSC மாதிரித் தேர்வு உங்களை காத்திருக்கிறது.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="quiz-block" class="hidden">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-3xl font-bold">TNPSC மாதிரித் தேர்வு</h2>
+        <div class="flex items-center gap-6">
+          <div id="timer" class="bg-white/10 px-6 py-3 rounded-2xl text-xl font-mono font-bold">30:00</div>
+          <div>கேள்வி <span id="q-no" class="font-bold text-indigo-400">1</span>/30</div>
+        </div>
+      </div>
+      <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+        <p id="question-text" class="text-2xl mb-8 leading-relaxed"></p>
+        <div id="options" class="space-y-4"></div>
+        <div class="flex justify-between mt-10">
+          <button onclick="prevQuestion()" class="px-8 py-4 bg-white/10 hover:bg-white/20 rounded-2xl">← முந்தைய</button>
+          <button onclick="nextQuestion()" class="px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl">அடுத்து →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result-block" class="hidden">
+      <div class="max-w-3xl mx-auto bg-white/10 backdrop-blur-xl rounded-3xl p-12 text-center">
+        <h2 class="text-4xl font-bold mb-6">தேர்வு முடிவு</h2>
+        
+        <div id="score-circle" class="mx-auto w-64 h-64 rounded-full border-[14px] border-emerald-400 flex items-center justify-center text-7xl font-bold mb-10 relative">
+          <div class="text-center">
+            <div id="score-text" class="text-6xl">0</div>
+            <div class="text-base text-emerald-200">/ 30</div>
+          </div>
+        </div>
+      
+        <div class="grid grid-cols-3 gap-6">
+          <div class="bg-white/10 p-6 rounded-2xl">
+            <p id="correct-count" class="text-5xl font-bold text-emerald-400">0</p>
+            <p class="text-emerald-200">சரி</p>
+          </div>
+          <div class="bg-white/10 p-6 rounded-2xl">
+            <p id="wrong-count" class="text-5xl font-bold text-rose-400">0</p>
+            <p class="text-rose-200">தவறு</p>
+          </div>
+          <div class="bg-white/10 p-6 rounded-2xl">
+            <p id="time-taken" class="text-5xl font-bold text-amber-300">30:00</p>
+            <p class="text-amber-200">நேரம்</p>
+          </div>
+        </div>
+        
+        <button onclick="downloadUserResult()"
+                class="mt-10 px-10 py-5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 rounded-3xl font-semibold flex items-center gap-3 mx-auto text-lg shadow-xl">
+          <i class="fas fa-download"></i> முழு விடை மதிப்பாய்வுடன் PDF பதிவிறக்கு
+        </button>
+      </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-block" class="hidden">
+      <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+        <div class="flex justify-between items-center mb-8">
+          <h2 class="text-4xl font-bold flex items-center gap-3">
+            <i class="fas fa-chart-bar"></i> அட்மின் கண்காணிப்பு பலகை
+          </h2>
+          <div class="flex gap-3">
+            <button onclick="fetchAdminData()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-semibold flex items-center gap-2">
+              <i class="fas fa-sync"></i> புதுப்பி
+            </button>
+            <button onclick="downloadAllResultsFullPDF()"
+                    class="px-6 py-3 bg-violet-600 hover:bg-violet-500 rounded-2xl font-semibold flex items-center gap-2">
+              <i class="fas fa-download"></i> அனைத்து முடிவுகளும் (முழு விவரம்)
+            </button>
+            <a href="https://tnpsc-ebc9a-default-rtdb.firebaseio.com/" target="_blank"
+               class="px-6 py-3 bg-orange-600 hover:bg-orange-500 rounded-2xl font-semibold flex items-center gap-2">
+              <i class="fas fa-external-link-alt"></i> Firebase Console
+            </a>
+          </div>
+        </div>
+        <div id="admin-stats" class="grid grid-cols-4 gap-6 mb-10"></div>
+        <div class="bg-white/5 rounded-3xl p-6 overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="text-indigo-300 border-b border-white/10">
+                <th class="text-left py-4">மாணவர் பெயர்</th>
+                <th class="text-left py-4">Username</th>
+                <th class="text-center py-4">மதிப்பெண்</th>
+                <th class="text-center py-4">சரி</th>
+                <th class="text-center py-4">தவறு</th>
+                <th class="text-center py-4">நேரம்</th>
+                <th class="text-center py-4">பதிவிறக்கு</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tbody" class="text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    firebase.initializeApp({ databaseURL: "https://tnpsc-ebc9a-default-rtdb.firebaseio.com" });
+    const db = firebase.database();
+
+    const USERS = {
+      "Bharathi_": { pass: "bharathi123", name: "பாரதி" },
+      "Uma_parvathi": { pass: "uma123", name: "உமா பார்வதி" },
+      "student3": { pass: "stud123", name: "மாணவர் 3" },
+      "Ammu_": { pass: "Ammu@123", name: "அம்மு" },
+      "admin": { pass: "admin123", name: "அட்மின்" }
+    };
+
+    let currentUser = null;
+    let currentIndex = 0;
+    let answers = [];
+    let timerInterval;
+    let timeLeft = 1800;
+    let countdownInterval;
+
+    const questions = [
+      { question: "1. தனித்தமிழையும் தமிழ் உணர்வையும் பரப்பியவர் யார்?", options: ["A) வள்ளுவர்", "B) பாரதியார்", "C) கம்பர்", "D) பெருஞ்சித்திரனார்"], answer: 3 },
+      { question: "2. தமிழ்த்தாத்தா எனக் கூறியவர் யார்?", options: ["A) பாரதி", "B) கல்கி", "C) மகாவீரர்", "D) பாவலர்"], answer: 1 },
+      { question: "3. மீனாட்சி சுந்தரம் புகழ்பெற்ற நூல் எது?", options: ["A) சிலப்பதிகாரம்", "B) மணிமேகலை", "C) பரணி", "D) வெண்பா அந்தாதி"], answer: 3 },
+      { question: "4. குவலயம் என்றால் என்ன?", options: ["A) வளயம்", "B) கடல்", "C) ஞாலம்", "D) வானம்"], answer: 2 },
+      { question: "5. தமிழில் தோன்றிய முதல் அகரமுதலி எது?", options: ["A) சதுர அகராதி", "B) அந்தாதி", "C) நிகர்", "D) திருமந்திரம்"], answer: 0 },
+      { question: "6. தமிழ் மானம் காத்தவர் யார்?", options: ["A) தேவநேயப் பாவாணர்", "B) பாரதியார்", "C) உ.வே.சா", "D) திருவள்ளுவர்"], answer: 0 },
+      { question: "7. பெருஞ்சித்திரனார் இதழ்கள்?", options: ["A) தேன்மொழி", "B) கொய்யாகனி", "C) தமிழ் நிலம்", "D) அகர்"], answer: 2 },
+      { question: "8. உ.வே.சா முதலில் புதுப்பித்த காப்பியம் எது?", options: ["A) சிலப்பதிகாரம்", "B) சீவக சிந்தாமணி", "C) மணிமேகலை", "D) தூது"], answer: 1 },
+      { question: "9. ‘வள்ளுவர் வகுத்த அரசியம்’ என்ற நூலின் ஆசிரியர் யார்?", options: ["A) வள்ளுவர்", "B) உ.வே.சா", "C) இலக்குவனார்", "D) பாரதியார்"], answer: 2 },
+      { question: "10. நவீன கம்பர் எனப்படுபவர் யார்?", options: ["A) பாரதியார்", "B) மீனாட்சி சுந்தரம்", "C) பாவாணர்", "D) உ.வே.சா"], answer: 1 },
+      { question: "11. சதுர் என்பதன் பொருள் என்ன?", options: ["A) இரண்டு", "B) நான்கு", "C) ஒன்று", "D) ஐந்து"], answer: 1 },
+      { question: "12. தமிழ்க் கலைக்களஞ்சிய முன்னோடி யார்?", options: ["A) அபிதான கோசம்", "B) பால்டிஸ்", "C) வீரமா", "D) முஸ்தபா"], answer: 0 },
+      { question: "13. தமிழின் தொன்மை உலகறியச் செய்தவர் யார்?", options: ["A) G.U. Pope", "B) கால்டுவெல்", "C) பாவாணர்", "D) உ.வே.சா"], answer: 1 },
+      { question: "14. தனித்தமிழுக்கு வித்திட்டவர் யார்?", options: ["A) பரிதிமாற்கலைஞர்", "B) தேவநேயர்", "C) பாரதி", "D) மீனாட்சி சுந்தரம்"], answer: 0 },
+      { question: "15. ‘தமிழ் மொழியின் வளர்ச்சியை விட தனியான வளர்ச்சி’ என்று குறிப்பிட்டவர் யார்?", options: ["A) பாரதியார்", "B) தேவநேயப் பாவாணர்", "C) உ.வே.சா", "D) பெருஞ்சித்திரனார்"], answer: 3 },
+      { question: "16. மேதினி என்றால் என்ன?", options: ["A) வானம்", "B) கடல்", "C) பூமி", "D) உலகம்"], answer: 3 },
+      { question: "17. குறிஞ்சிப்பாட்டில் எத்தனை வகை பூக்கள்?", options: ["A) 90", "B) 95", "C) 96", "D) 99"], answer: 3 },
+      { question: "18. புத்தரின் வரலாற்றை 'ஆசிய ஜோதி' எனப் பாடியவர் யார்?", options: ["A) உ.வே.சா", "B) பாரதியார்", "C) கவிமணி தேசிக விநாயகம் பிள்ளை", "D) பெருஞ்சித்திரனார்"], answer: 0 },
+      { question: "19. தமிழைத் தழைக்கச் செய்தவர் யார்?", options: ["A) மறைமலையடிகள்", "B) பாவாணர்", "C) உ.வே.சா", "D) பாரதியார்"], answer: 0 },
+      { question: "20. தமிழன்னை ஏங்கியபோது 'நான் காப்பேன்' என்று எழுந்தவர் யார்?", options: ["A) பாரதியார்", "B) வேங்கடரத்தினம்", "C) கம்பர்", "D) பெருஞ்சித்திரனார்"], answer: 1 },
+      { question: "21. உ.வே.சா முதன் முதலில் பதிப்பித்த நூல்?", options: ["A) மும்மணி கோவை", "B) வேணு லிங்க விழா சிறப்பு", "C) நல்லூரக் கோவை", "D) பரணி"], answer: 1 },
+      { question: "22. குறிஞ்சி பாட்டு ஏடுகளை உ.வே.சா எடுத்த இடம்?", options: ["A) ஈரோடு கொடுமுடி", "B) தஞ்சாவூர் கொடுமுடி", "C) நெல்லை கொடுமுடி", "D) நாகை கொடுமுடி"], answer: 0 },
+      { question: "23. உலக தமிழ் ஆராய்ச்சி நிறுவனம் எங்கு உள்ளது?", options: ["A) சென்னை", "B) கோயம்புத்தூர்", "C) தஞ்சாவூர்", "D) ஈரோடு"], answer: 0 },
+      { question: "24. நடமாடும் நூல் நிலையம் என்று யாரை அழைக்கின்றோம்?", options: ["A) பாவலரேறு", "B) மீனாட்சி சுந்தரம்", "C) சாமிநாத ஐயர்", "D) பாரதியார்"], answer: 1 },
+      { question: "25. தொல்காப்பியத்தை ஆங்கிலத்தில் மொழிபெயர்த்தவர் யார்?", options: ["A) மகாகவி", "B) மகாவித்துவான் மீனாட்சி சுந்தரம்", "C) இலக்குவனார்", "D) சேக்கிழார்"], answer: 2 },
+      { question: "26. புலமை கதிரவன் என்று யாரை நாம் அழைக்கின்றோம்?", options: ["A) சிதம்பரனார்", "B) மீனாட்சி சுந்தரம்", "C) தெ.பொ. மீனாட்சி சுந்தரனார்", "D) பாவலர்"], answer: 1 },
+      { question: "27. இவர்களில் மீனாட்சி சுந்தரனாரின் மாணவர்கள் இல்லை?", options: ["A) இலக்குவனார்", "B) உ.வே.சா", "C) பாவலர்", "D) பாரதியார்"], answer: 1 },
+      { question: "28. நாள் ஒன்றுக்கு 300 செய்யுள் இயற்றுவதிலே மிகவும் வல்லவர்?", options: ["A) ஜெயகாந்தன்", "B) தேவநேய பாவாணர்", "C) வீரமாமுனிவர்", "D) மகாவித்துவான் மீனாட்சி சுந்தரம்"], answer: 3 },
+      { question: "29. சதுர அகராதி ஆசிரியர்?", options: ["A) ஜெயகாந்தன்", "B) தேவநேய பாவாணர்", "C) வீரமாமுனிவர்", "D) மகாவித்துவான் மீனாட்சி சுந்தரம்"], answer: 2 },
+      { question: "30. மன்னிப்பு என்பது எந்த மொழியை சார்ந்தது?", options: ["A) தமிழ்", "B) லத்தின்", "C) உருது", "D) கிரேக்கம்"], answer: 3 }
+    ];
+
+    function togglePassword() {
+      const pwd = document.getElementById('password');
+      const btn = pwd.parentElement.querySelector('button');
+      if (pwd.type === "password") { 
+        pwd.type = "text"; 
+        btn.textContent = "🙈"; 
+      } else { 
+        pwd.type = "password"; 
+        btn.textContent = "👁️"; 
+      }
+    }
+
+    function getNextSunday10AM() {
+      const now = new Date();
+      const day = now.getDay(); // 0 = Sunday
+      let nextSunday = new Date(now);
+      
+      if (day === 0) {
+        // Today is Sunday
+        nextSunday.setHours(10, 0, 0, 0);
+        if (now.getHours() >= 10) {
+          nextSunday.setDate(nextSunday.getDate() + 7);
+        }
+      } else {
+        nextSunday.setDate(nextSunday.getDate() + (7 - day));
+        nextSunday.setHours(10, 0, 0, 0);
+      }
+      return nextSunday;
+    }
+
+    function startCountdown(targetTime) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      
+      countdownInterval = setInterval(() => {
+        const now = new Date().getTime();
+        const distance = targetTime.getTime() - now;
+
+        if (distance <= 0) {
+          clearInterval(countdownInterval);
+          document.getElementById('countdown-block').classList.add('hidden');
+          startQuiz();
+          return;
+        }
+
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        document.getElementById('days').textContent = String(days).padStart(2, '0');
+        document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+        document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+        document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+      }, 1000);
+    }
+
+    function handleLogin() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const errorEl = document.getElementById('login-error');
+
+      if (USERS[username] && USERS[username].pass === password) {
+        currentUser = { username, ...USERS[username] };
+        errorEl.classList.add('hidden');
+        document.getElementById('login-block').classList.add('hidden');
+
+        if (username === "admin") {
+          document.getElementById('admin-block').classList.remove('hidden');
+          fetchAdminData();
+        } else {
+          // Check quiz availability
+          const nextQuizTime = getNextSunday10AM();
+          const now = new Date();
+
+          db.ref('quiz_results/' + username).once('value', (snapshot) => {
+            const existingResult = snapshot.val();
+            
+            if (now < nextQuizTime) {
+              // Show countdown
+              document.getElementById('countdown-block').classList.remove('hidden');
+              startCountdown(nextQuizTime);
+            } else {
+              // Quiz window is open
+              if (existingResult) {
+                showResult(existingResult);
+              } else {
+                startQuiz();
+              }
+            }
+          });
+        }
+      } else {
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    function startQuiz() {
+      document.getElementById('countdown-block').classList.add('hidden');
+      document.getElementById('quiz-block').classList.remove('hidden');
+      currentIndex = 0;
+      answers = new Array(30).fill(null);
+      timeLeft = 1800;
+      startTimer();
+      loadQuestion();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        document.getElementById('timer').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        if (timeLeft <= 0) submitQuiz();
+      }, 1000);
+    }
+
+    function loadQuestion() {
+      const q = questions[currentIndex];
+      document.getElementById('q-no').textContent = currentIndex + 1;
+      document.getElementById('question-text').textContent = q.question;
+      const container = document.getElementById('options');
+      container.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const div = document.createElement('div');
+        div.className = `option p-6 rounded-2xl border border-white/30 cursor-pointer text-lg ${answers[currentIndex] === i ? 'selected' : ''}`;
+        div.textContent = opt;
+        div.onclick = () => { 
+          answers[currentIndex] = i; 
+          loadQuestion(); 
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function nextQuestion() {
+      if (currentIndex < 29) { 
+        currentIndex++; 
+        loadQuestion(); 
+      } else { 
+        submitQuiz(); 
+      }
+    }
+
+    function prevQuestion() {
+      if (currentIndex > 0) { 
+        currentIndex--; 
+        loadQuestion(); 
+      }
+    }
+
+    function submitQuiz() {
+      clearInterval(timerInterval);
+      let correct = 0;
+      answers.forEach((ans, i) => { 
+        if (ans === questions[i].answer) correct++; 
+      });
+      const finalTime = document.getElementById('timer').textContent || "30:00";
+      
+      const result = {
+        name: currentUser.name,
+        score: correct,
+        correct: correct,
+        incorrect: 30 - correct,
+        timeTaken: finalTime,
+        answers: answers,
+        timestamp: new Date().toISOString()
+      };
+      
+      db.ref('quiz_results/' + currentUser.username).set(result);
+      showResult(result);
+    }
+
+    function showResult(res) {
+      document.getElementById('quiz-block').classList.add('hidden');
+      document.getElementById('countdown-block').classList.add('hidden');
+      document.getElementById('result-block').classList.remove('hidden');
+      
+      document.getElementById('score-text').textContent = res.score;
+      document.getElementById('correct-count').textContent = res.correct;
+      document.getElementById('wrong-count').textContent = res.incorrect;
+      document.getElementById('time-taken').textContent = res.timeTaken || "30:00";
+    }
+
+    // PDF Functions (same as before)
+    function generateDetailedPDF(username, result) {
+      const element = document.createElement('div');
+      element.style.padding = '40px';
+      element.style.fontFamily = "'Noto Sans Tamil', sans-serif";
+      element.style.background = 'white';
+      element.style.color = '#1f2937';
+      element.style.lineHeight = '1.8';
+      
+      let html = `
+        <h1 style="text-align:center; color:#4f46e5; font-size:28px;">VIVEKANANDAR TNPSC CENTRE</h1>
+        <h2 style="text-align:center; margin:20px 0;">முழு விடை மதிப்பாய்வு அறிக்கை</h2>
+        <div style="background:#f8fafc; padding:25px; border-radius:16px; margin-bottom:30px;">
+          <strong>மாணவர்:</strong> ${result.name} (${username})<br>
+          <strong>மதிப்பெண்:</strong> ${result.score}/30 | சரி: ${result.correct} | தவறு: ${result.incorrect} | நேரம்: ${result.timeTaken || "30:00"}
+        </div>
+      `;
+      
+      questions.forEach((q, i) => {
+        const selected = result.answers ? result.answers[i] : null;
+        const isCorrect = selected === q.answer;
+        html += `
+          <div style="margin-bottom:25px; padding:20px; border:2px solid ${isCorrect ? '#10b981' : '#ef4444'}; border-radius:12px;">
+            <strong>${i+1}. ${q.question}</strong><br><br>
+            <strong>மாணவர் விடை:</strong> ${selected !== null ? q.options[selected] : "—"}
+            <span style="color:${isCorrect ? '#10b981' : '#ef4444'};">${isCorrect ? '✅' : '❌'}</span><br>
+            ${!isCorrect ? `<strong style="color:#10b981">சரியான விடை:</strong> ${q.options[q.answer]}` : ''}
+          </div>`;
+      });
+      
+      element.innerHTML = html;
+      const opt = {
+        margin: 15,
+        filename: `${result.name}_Full_Result.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    function downloadUserResult() {
+      db.ref('quiz_results/' + currentUser.username).once('value', (snapshot) => {
+        if (snapshot.exists()) generateDetailedPDF(currentUser.username, snapshot.val());
+      });
+    }
+
+    function downloadSingleAdminResult(username, result) {
+      generateDetailedPDF(username, result);
+    }
+
+    function downloadAllResultsFullPDF() {
+      db.ref('quiz_results').once('value', (snapshot) => {
+        let allHTML = `<div style="font-family:'Noto Sans Tamil',sans-serif; padding:40px; color:#1f2937;">
+          <h1 style="text-align:center; color:#4f46e5;">VIVEKANANDAR TNPSC CENTRE</h1>
+          <h2 style="text-align:center;">அனைத்து மாணவர்கள் - முழு விவரம்</h2>`;
+        
+        snapshot.forEach((child) => {
+          const res = child.val();
+          allHTML += `<div style="page-break-before:always; margin-top:40px;">
+            <h3 style="color:#4f46e5;">${res.name} (${child.key}) - ${res.score}/30</h3>`;
+          
+          questions.forEach((q, i) => {
+            const selected = res.answers ? res.answers[i] : null;
+            const isCorrect = selected === q.answer;
+            allHTML += `
+              <div style="margin:20px 0; padding:18px; border:2px solid ${isCorrect ? '#10b981' : '#ef4444'}; border-radius:10px;">
+                <strong>${i+1}. ${q.question}</strong><br><br>
+                <strong>மாணவர் விடை:</strong> ${selected !== null ? q.options[selected] : "—"}
+                <span style="color:${isCorrect ? '#10b981' : '#ef4444'};">${isCorrect ? '✅' : '❌'}</span><br>
+                ${!isCorrect ? `<strong style="color:#10b981">சரியான விடை:</strong> ${q.options[q.answer]}` : ''}
+              </div>`;
+          });
+        });
+        allHTML += `</div>`;
+        
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = allHTML;
+        document.body.appendChild(tempDiv);
+        const opt = { margin: 15, filename: 'TNPSC_All_Users_Full_Details.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' }};
+        html2pdf().set(opt).from(tempDiv).save().then(() => document.body.removeChild(tempDiv));
+      });
+    }
+
+    function fetchAdminData() {
+      const tbody = document.getElementById('admin-tbody');
+      tbody.innerHTML = '';
+      db.ref('quiz_results').once('value', (snapshot) => {
+        let totalStudents = 0, totalScore = 0;
+        snapshot.forEach((child) => {
+          const res = child.val();
+          totalStudents++;
+          totalScore += res.score || 0;
+          const row = document.createElement('tr');
+          row.className = "border-b border-white/10 hover:bg-white/10 cursor-pointer";
+          row.innerHTML = `
+            <td class="py-5 font-medium">${res.name}</td>
+            <td class="py-5 text-indigo-300">${child.key}</td>
+            <td class="text-center py-5 font-bold">${res.score}/30</td>
+            <td class="text-center py-5 text-emerald-400">${res.correct}</td>
+            <td class="text-center py-5 text-rose-400">${res.incorrect}</td>
+            <td class="text-center py-5 text-amber-300">${res.timeTaken || "30:00"}</td>
+            <td class="text-center py-5">
+              <button class="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-xl text-sm font-medium">📥 PDF</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          row.querySelector('button').addEventListener('click', (e) => {
+            e.stopImmediatePropagation();
+            downloadSingleAdminResult(child.key, res);
+          });
+        });
+        
+        const avg = totalStudents ? (totalScore / totalStudents).toFixed(1) : 0;
+        document.getElementById('admin-stats').innerHTML = `
+          <div class="bg-white/10 p-6 rounded-3xl text-center">
+            <div class="text-5xl font-bold">${totalStudents}</div>
+            <div class="text-sm text-indigo-300">மொத்த மாணவர்கள்</div>
+          </div>
+          <div class="bg-white/10 p-6 rounded-3xl text-center">
+            <div class="text-5xl font-bold">${avg}</div>
+            <div class="text-sm text-indigo-300">சராசரி மதிப்பெண்</div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</body>
+</html>
